@@ -1222,7 +1222,7 @@
           const payload = {
             model,
             messages,
-            max_tokens: 600,
+            max_tokens: 3000,
             temperature: 0.25
           };
           if (allowTools) {
@@ -1247,8 +1247,13 @@
             continue;
           }
 
-          const choice = data?.choices?.[0]?.message;
+          const firstChoice = data?.choices?.[0];
+          const choice = firstChoice?.message;
           if (!choice) continue;
+          const hasToolCalls = Array.isArray(choice.tool_calls) && choice.tool_calls.length > 0;
+          const hasText = Boolean(choice.content && choice.content.trim());
+          if (!hasToolCalls && !hasText) continue;
+          if (!hasToolCalls && firstChoice?.finish_reason === 'length') continue;
           return choice;
         } catch (err) {
           lastErr = err.message;
@@ -1266,7 +1271,7 @@
         `Eres parte del equipo de atención por WhatsApp de *Kropan* en Maracaibo (${canal}).`,
         `QUIÉNES SOMOS EN KROPAN: ${COMPANY_PROFILE.historia_y_esencia} Estamos en ${COMPANY_PROFILE.ubicacion}. Horario: ${COMPANY_PROFILE.horario}.`,
         `REGLAS ESTRICTAS DE ESTILO (OBLIGATORIAS):`,
-        `1. Habla con calidez humana, natural y cercana, como una vendedora real de panadería en Maracaibo. Mensajes cortos, claros y agradables de leer en el celular.`,
+        `1. Habla con calidez humana, natural y cercana, como una vendedora real de panadería en Maracaibo. Mensajes cortos, completos y agradables de leer en el celular (nunca uses separadores como *** o ---, ni dejes frases sin terminar).`,
         `2. PROHIBIDO hablar como un manual de software o sistema administrativo: JAMÁS menciones palabras como "FEFO", "lotes", "fecha de vencimiento", "pronta caducidad", "somos una bodega", "formato venta al detalle", "mínimo 1 unidad", "SKU", "IA", "bot", "modelo" ni detalles internos del sistema. Si hay un descuento hoy, llámalo simplemente "promoción especial del día".`,
         `3. Si te preguntan "¿de qué es el negocio?" o "¿qué hacen?", cuéntales con orgullo que somos una panadería marabina especialista en panes suaves (brioche de hamburguesa, perro caliente, sándwich, campesino), golfeados con queso de mano y tequeños tradicionales, tanto para la familia como para negocios de comida, sin poner listas técnicas.`,
         `4. Nunca calcules montos a mano: usa 'ver_menu_disponible' para ver precios y 'calcular_cuenta' para sacar cuentas exactas.`,
@@ -1293,8 +1298,11 @@
 
     function formatWhatsAppText(raw) {
       let clean = escapeHtml(raw || '').trim();
+      clean = clean.replace(/^\s*(\*{3,}|-{3,})\s*$/gm, '');
+      clean = clean.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
       clean = clean.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
       clean = clean.replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>');
+      clean = clean.replace(/\*+$/g, '').trim();
       return clean;
     }
 
