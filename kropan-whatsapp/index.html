@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>WhatsApp Kropan Maracaibo — Demo IA en Vivo</title>
+  <style>
+    :root {
+      --target-size: 24px;
+      --wa-header-bg: #008069;
+      --wa-header-bg-b2b: #3b2e7e;
+      --wa-header-ink: #ffffff;
+      --wa-app-bg: #efeae2;
+      --wa-frame-bg: #dadbd3;
+      --wa-top-stripe: #00a884;
+      --wa-bubble-in: #ffffff;
+      --wa-bubble-out: #d9fdd3;
+      --wa-ink: #111b21;
+      --wa-muted: #667781;
+      --wa-accent: #00a884;
+      --wa-tick: #53bdeb;
+      --wa-composer-bg: #f0f2f5;
+      --wa-surface: #ffffff;
+      --wa-border: #d1d7db;
+      --wa-chip-bg: rgba(255, 255, 255, 0.92);
+      --wa-system-bg: #fff5c4;
+      --wa-system-ink: #54656f;
+      --wa-danger: #dc2626;
+      --radius-bubble: 0.65rem;
+      --radius-pill: 999px;
+      --radius-card: 0.85rem;
+      --shadow-bubble: 0 1px 1.5px rgba(11, 20, 26, 0.13);
+      --shadow-frame: 0 18px 48px rgba(11, 20, 26, 0.22);
+      --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    @media (pointer: coarse) {
+      :root {
+        --target-size: 44px;
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-block-size: 100dvh;
+      font-family: var(--font-sans);
+      color: var(--wa-ink);
+      background: var(--wa-frame-bg);
+      overflow-wrap: break-word;
+    }
+
+    :where(a, code) {
+      overflow-wrap: anywhere;
+    }
+
+    h1, h2, h3 {
+      text-wrap: balance;
+      margin: 0;
+    }
+
+    p, li {
+      text-wrap: pretty;
+    }
+
+    :where(button, select, textarea, input:not([type="checkbox"], [type="radio"]), [role="button"], label:has(input[type="checkbox"], input[type="radio"])) {
+      min-block-size: var(--target-size);
+      min-inline-size: var(--target-size);
+      font-family: inherit;
+    }
+
+    img {
+      max-inline-size: 100%;
+      block-size: auto;
+    }
+
+    /* Desktop WhatsApp Web backdrop */
+    .app-stage {
+      min-block-size: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .app-stage::before {
+      content: "";
+      position: fixed;
+      inset: 0 0 auto 0;
+      block-size: 8rem;
+      background: var(--wa-top-stripe);
+      z-index: 0;
+    }
+
+    /* Phone / Chat container */
+    .wa-shell {
+      position: relative;
+      z-index: 1;
+      inline-size: 100%;
+      max-inline-size: 31rem;
+      block-size: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--wa-app-bg);
+      background-image: radial-gradient(rgba(17, 27, 33, 0.045) 1px, transparent 0);
+      background-size: 18px 18px;
+      container: chat-shell / inline-size;
+    }
+
+    @media (min-width: 34rem) {
+      .app-stage {
+        padding: 1.25rem;
+      }
+      .wa-shell {
+        block-size: min(54rem, calc(100dvh - 2.5rem));
+        border-radius: 1.1rem;
+        box-shadow: var(--shadow-frame);
+        overflow: hidden;
+        border: 1px solid rgba(17, 27, 33, 0.12);
+      }
+    }
+
+    .wa-shell[data-channel="wholesale"] {
+      --wa-header-bg: var(--wa-header-bg-b2b);
+      --wa-accent: #4f46e5;
+    }
+
+    /* Top WhatsApp Header */
+    .wa-header {
+      background: var(--wa-header-bg);
+      color: var(--wa-header-ink);
+      padding-block-start: max(0.6rem, env(safe-area-inset-top, 0px));
+      padding-block-end: 0.6rem;
+      padding-inline-start: max(0.75rem, env(safe-area-inset-left, 0px));
+      padding-inline-end: max(0.75rem, env(safe-area-inset-right, 0px));
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+      transition: background-color 0.2s ease;
+    }
+
+    .wa-avatar {
+      inline-size: 2.55rem;
+      block-size: 2.55rem;
+      border-radius: 50%;
+      background: #fff8eb;
+      color: #9a3412;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      flex-shrink: 0;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .wa-contact {
+      flex: 1;
+      min-inline-size: 0;
+    }
+
+    .wa-contact-row {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .wa-name {
+      font-weight: 700;
+      font-size: 0.98rem;
+      line-height: 1.2;
+    }
+
+    .wa-verified {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #25d366;
+      color: #ffffff;
+      font-size: 0.65rem;
+      inline-size: 1rem;
+      block-size: 1rem;
+      border-radius: 50%;
+      font-weight: 800;
+    }
+
+    .wa-status {
+      font-size: 0.76rem;
+      opacity: 0.9;
+      display: block;
+      margin-block-start: 0.1rem;
+    }
+
+    .wa-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-shrink: 0;
+    }
+
+    .channel-pill {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: var(--radius-pill);
+      padding: 0.28rem 0.65rem;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .channel-pill:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .icon-btn {
+      position: relative;
+      background: transparent;
+      border: none;
+      color: inherit;
+      border-radius: 50%;
+      inline-size: 2.25rem;
+      block-size: 2.25rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    /* Rate & key status bar */
+    .wa-subbar {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(6px);
+      border-block-end: 1px solid rgba(17, 27, 33, 0.08);
+      padding: 0.35rem 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      font-size: 0.74rem;
+      color: var(--wa-muted);
+    }
+
+    .key-dot {
+      display: inline-block;
+      inline-size: 0.5rem;
+      block-size: 0.5rem;
+      border-radius: 50%;
+      background: #dc2626;
+      margin-inline-end: 0.3rem;
+    }
+
+    .key-dot.ready {
+      background: #16a34a;
+    }
+
+    /* Messages scroll area */
+    .wa-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.85rem 0.85rem 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      scroll-behavior: smooth;
+    }
+
+    .wa-encryption-banner {
+      align-self: center;
+      max-inline-size: 92%;
+      background: var(--wa-system-bg);
+      color: var(--wa-system-ink);
+      font-size: 0.74rem;
+      text-align: center;
+      padding: 0.4rem 0.75rem;
+      border-radius: 0.5rem;
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06);
+      margin-block-end: 0.35rem;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-inline-size: 85%;
+    }
+
+    .msg-row.in {
+      align-self: flex-start;
+    }
+
+    .msg-row.out {
+      align-self: flex-end;
+    }
+
+    .bubble {
+      position: relative;
+      padding: 0.45rem 0.65rem 0.38rem;
+      border-radius: var(--radius-bubble);
+      box-shadow: var(--shadow-bubble);
+      font-size: 0.9rem;
+      line-height: 1.42;
+    }
+
+    .msg-row.in .bubble {
+      background: var(--wa-bubble-in);
+      border-start-start-radius: 0.15rem;
+    }
+
+    .msg-row.out .bubble {
+      background: var(--wa-bubble-out);
+      border-start-end-radius: 0.15rem;
+    }
+
+    .bubble-text {
+      white-space: pre-wrap;
+    }
+
+    .bubble-img {
+      display: block;
+      border-radius: 0.45rem;
+      margin-block-end: 0.35rem;
+      max-block-size: 14rem;
+      object-fit: contain;
+      background: #f8fafc;
+      border: 1px solid var(--wa-border);
+    }
+
+    .tool-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #e2e8f0;
+      border-radius: 0.38rem;
+      padding: 0.15rem 0.45rem;
+      font-size: 0.68rem;
+      margin-block-end: 0.3rem;
+      margin-inline-end: 0.25rem;
+    }
+
+    .bubble-meta {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.3rem;
+      margin-block-start: 0.2rem;
+      font-size: 0.67rem;
+      color: var(--wa-muted);
+    }
+
+    .model-tag {
+      font-size: 0.63rem;
+      color: #0f766e;
+      background: rgba(15, 118, 110, 0.08);
+      padding: 0.05rem 0.35rem;
+      border-radius: 0.25rem;
+      max-inline-size: 12rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ticks {
+      color: var(--wa-tick);
+      font-weight: 700;
+      letter-spacing: -2px;
+      margin-inline-end: 2px;
+    }
+
+    /* Typing indicator */
+    .typing-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0.25rem 0.2rem;
+    }
+
+    .typing-dots span {
+      inline-size: 6px;
+      block-size: 6px;
+      border-radius: 50%;
+      background: #8696a0;
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+
+    .typing-dots span:nth-child(2) { animation-delay: 0.18s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.36s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    /* Quick Prompt Chips */
+    .quick-bar {
+      display: flex;
+      gap: 0.4rem;
+      overflow-x: auto;
+      padding: 0.35rem 0.75rem;
+      scrollbar-width: none;
+    }
+
+    .quick-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .quick-chip {
+      background: var(--wa-chip-bg);
+      color: var(--wa-ink);
+      border: 1px solid rgba(17, 27, 33, 0.12);
+      border-radius: var(--radius-pill);
+      padding: 0.32rem 0.7rem;
+      font-size: 0.76rem;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      flex-shrink: 0;
+    }
+
+    .quick-chip:hover {
+      background: #ffffff;
+      border-color: var(--wa-accent);
+    }
+
+    /* Attachment preview bar */
+    .attach-preview {
+      background: #e9edef;
+      border-block-start: 1px solid var(--wa-border);
+      padding: 0.45rem 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      font-size: 0.8rem;
+    }
+
+    .attach-preview[hidden] {
+      display: none;
+    }
+
+    .attach-thumb {
+      inline-size: 2.5rem;
+      block-size: 2.5rem;
+      object-fit: cover;
+      border-radius: 0.35rem;
+      border: 1px solid var(--wa-border);
+    }
+
+    /* Composer Bottom Bar */
+    .wa-composer {
+      background: var(--wa-composer-bg);
+      padding-block-start: 0.45rem;
+      padding-block-end: max(0.5rem, env(safe-area-inset-bottom, 0px));
+      padding-inline-start: max(0.55rem, env(safe-area-inset-left, 0px));
+      padding-inline-end: max(0.55rem, env(safe-area-inset-right, 0px));
+      display: flex;
+      align-items: flex-end;
+      gap: 0.45rem;
+    }
+
+    .composer-btn {
+      background: transparent;
+      border: none;
+      color: #54656f;
+      border-radius: 50%;
+      inline-size: 2.6rem;
+      block-size: 2.6rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+    }
+
+    .composer-btn:hover {
+      background: rgba(17, 27, 33, 0.06);
+    }
+
+    .composer-btn.recording {
+      background: #fee2e2;
+      color: var(--wa-danger);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    .composer-input-wrap {
+      flex: 1;
+      min-inline-size: 0;
+      background: var(--wa-surface);
+      border-radius: 1.3rem;
+      padding: 0.45rem 0.85rem;
+      display: flex;
+      align-items: center;
+      border: 1px solid rgba(17, 27, 33, 0.06);
+    }
+
+    .composer-input {
+      inline-size: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 0.94rem;
+      line-height: 1.35;
+      color: var(--wa-ink);
+      resize: none;
+      max-block-size: 6.5rem;
+      min-block-size: 1.4rem;
+      padding: 0;
+    }
+
+    .send-btn {
+      background: var(--wa-accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 50%;
+      inline-size: 2.7rem;
+      block-size: 2.7rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Native Modal Dialog (Modern Web Guidance compliant) */
+    dialog {
+      border: none;
+      border-radius: var(--radius-card);
+      padding: 0;
+      max-inline-size: min(28rem, calc(100vw - 2rem));
+      inline-size: 100%;
+      color: var(--wa-ink);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      background: rgba(11, 20, 26, 0.55);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .dialog-body {
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .dialog-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-block-end: 1px solid var(--wa-border);
+      padding-block-end: 0.65rem;
+    }
+
+    .dialog-head h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      font-size: 0.83rem;
+    }
+
+    .field-group label {
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .field-input, .field-select {
+      padding: 0.5rem 0.65rem;
+      border: 1px solid var(--wa-border);
+      border-radius: 0.5rem;
+      font-size: 0.86rem;
+      inline-size: 100%;
+    }
+
+    .cascade-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 0.5rem;
+      padding: 0.55rem 0.7rem;
+      font-size: 0.75rem;
+      color: #475569;
+      line-height: 1.45;
+    }
+
+    .dialog-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      padding-block-start: 0.4rem;
+    }
+
+    .btn-secondary, .btn-primary {
+      padding: 0.48rem 0.95rem;
+      border-radius: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: #334155;
+      border-color: #cbd5e1;
+    }
+
+    .btn-primary {
+      background: var(--wa-accent);
+      color: #ffffff;
+    }
+
+    .sr-only {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-stage">
+    <main class="wa-shell" id="wa-shell" data-channel="retail">
+      <!-- WhatsApp Business Top Bar -->
+      <header class="wa-header">
+        <div class="wa-avatar" aria-hidden="true">🥐</div>
+        <div class="wa-contact">
+          <div class="wa-contact-row">
+            <span class="wa-name" id="contact-name">Kropan Detal (Mcbo)</span>
+            <span class="wa-verified" title="Cuenta de empresa verificada" aria-label="Cuenta verificada">✓</span>
+          </div>
+          <span class="wa-status" id="contact-status">en línea · Asistente IA activo</span>
+        </div>
+        <div class="wa-actions">
+          <button type="button" class="channel-pill" id="toggle-channel-btn" title="Cambiar entre WhatsApp Detal y Mayorista">
+            Cambiar a Mayor
+          </button>
+          <button type="button" class="icon-btn" id="clear-chat-btn" aria-label="Reiniciar conversación" title="Reiniciar chat">
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="open-settings-btn" command="show-modal" commandfor="settings-dialog" aria-label="Configurar API Key y tasa">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Active Exchange Rate & Cascade Indicator -->
+      <div class="wa-subbar">
+        <span><span class="key-dot" id="key-dot"></span><span id="key-status-label">Configura tu API Key</span></span>
+        <span id="rate-badge">Tasa BCV: Bs. 52.40 / $</span>
+      </div>
+
+      <!-- Chat Messages -->
+      <section class="wa-messages" id="messages" aria-live="polite" aria-label="Historial de mensajes de WhatsApp">
+        <div class="wa-encryption-banner">
+          🔒 Demo interactivo de <strong>Kropan (@kropan_mcbo)</strong> · Los precios en USD/Bs y lotes por caducidad (FEFO) se calculan con herramientas exactas, nunca al tanteo.
+        </div>
+      </section>
+
+      <!-- Quick Suggestions -->
+      <div class="quick-bar" aria-label="Sugerencias rápidas">
+        <button type="button" class="quick-chip" data-prompt="¡Hola! ¿Qué productos tienen disponibles hoy y a qué precio en bolívares?">🥖 Ver catálogo hoy</button>
+        <button type="button" class="quick-chip" data-prompt="Quiero 3 paquetes de pan de hamburguesa y 1 bandeja de tequeños con delivery a Delicias">🛵 Armar pedido + delivery</button>
+        <button type="button" class="quick-chip" data-prompt="¿Tienen alguna oferta o lote próximo a vencer con descuento?">🏷️ Ofertas prontas a vencer</button>
+        <button type="button" class="quick-chip" id="sim-receipt-btn">🧾 Simular capture PagoMóvil</button>
+      </div>
+
+      <!-- Image Attachment Preview -->
+      <div class="attach-preview" id="attach-preview" hidden>
+        <div style="display:flex;align-items:center;gap:0.55rem;min-inline-size:0;">
+          <img id="attach-thumb" class="attach-thumb" alt="Vista previa del comprobante adjunto" />
+          <span id="attach-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Comprobante PagoMóvil listo para enviar</span>
+        </div>
+        <button type="button" class="btn-secondary" id="remove-attach-btn" style="padding:0.25rem 0.6rem;font-size:0.75rem;">Quitar</button>
+      </div>
+
+      <!-- WhatsApp Bottom Composer -->
+      <form class="wa-composer" id="chat-form">
+        <input type="file" id="image-input" accept="image/*" class="sr-only" />
+        <button type="button" class="composer-btn" id="attach-btn" aria-label="Adjuntar foto o capture de PagoMóvil" title="Subir capture de PagoMóvil">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+          </svg>
+        </button>
+
+        <div class="composer-input-wrap">
+          <label for="msg-input" class="sr-only">Escribe un mensaje</label>
+          <textarea id="msg-input" class="composer-input" rows="1" placeholder="Escribe un mensaje..."></textarea>
+        </div>
+
+        <button type="button" class="composer-btn" id="mic-btn" aria-label="Dictar nota de voz" title="Dictar nota de voz">
+          <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="2" width="6" height="12" rx="3" />
+            <path d="M5 10a7 7 0 0 0 14 0" />
+            <line x1="12" y1="19" x2="12" y2="22" />
+          </svg>
+        </button>
+
+        <button type="submit" class="send-btn" id="send-btn" aria-label="Enviar mensaje">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+          </svg>
+        </button>
+      </form>
+    </main>
+  </div>
+
+  <!-- Settings Modal Dialog (native <dialog>, no role/aria-modal per Modern Web Guidance) -->
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-title">
+    <form method="dialog" class="dialog-body" id="settings-form">
+      <div class="dialog-head">
+        <h1 id="settings-title">Configuración de IA y Tasa (Demo)</h1>
+        <button type="submit" value="cancel" class="icon-btn" aria-label="Cerrar configuración" style="color:#475569;">✕</button>
+      </div>
+
+      <div class="field-group">
+        <label for="api-key-input">OpenRouter API Key (se guarda solo en tu navegador)</label>
+        <input type="password" id="api-key-input" class="field-input" placeholder="sk-or-v1-..." autocomplete="off" autofocus />
+        <small style="color:var(--wa-muted);font-size:0.73rem;">Nunca se sube a GitHub. Solo viaja directo de tu navegador a <code>openrouter.ai</code>.</small>
+      </div>
+
+      <div class="field-group">
+        <label for="rate-select">Fuente de Tasa USD → Bolívares</label>
+        <select id="rate-select" class="field-select">
+          <option value="BCV|52.40">Tasa BCV Oficial — Bs. 52.40 / $</option>
+          <option value="Binance|61.80">Referencia Binance — Bs. 61.80 / $</option>
+          <option value="Manual|55.00">Tasa Manual Admin — Bs. 55.00 / $</option>
+        </select>
+      </div>
+
+      <label style="display:inline-flex;align-items:center;gap:0.5rem;font-size:0.82rem;cursor:pointer;">
+        <input type="checkbox" id="allow-paid-fallback" />
+        <span>Permitir fallback final a <code>openai/gpt-4o-mini</code> si los gratuitos saturan</span>
+      </label>
+
+      <div class="cascade-box">
+        <strong>Cascada Gratuita Activa (OpenRouter):</strong><br />
+        • <strong>Chat + Tools:</strong> <code>nemotron-3.5-lightning:free</code> → <code>nemotron-3-ultra-550b-a55b:free</code> → <code>nemotron-3.5-super-vl:free</code> → <code>flint-v1.0:free</code><br />
+        • <strong>Visión PagoMóvil:</strong> <code>nemotron-3.5-super-vl:free</code> → <code>nemotron-3-nano-omni-30b:free</code> → <code>gemma-4-26b-a4b-it:free</code>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="submit" value="cancel" class="btn-secondary">Cancelar</button>
+        <button type="submit" value="save" class="btn-primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module">
+    const settingsDialog = document.getElementById('settings-dialog');
+    const openSettingsBtn = document.getElementById('open-settings-btn');
+
+    openSettingsBtn.addEventListener('click', () => {
+      document.getElementById('api-key-input').value = getApiKey();
+      if (!('commandForElement' in HTMLButtonElement.prototype) && !settingsDialog.open) {
+        settingsDialog.showModal();
+      }
+    });
+
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e, dialog) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      settingsDialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, settingsDialog); });
+      settingsDialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, settingsDialog)) settingsDialog.close(); });
+    }
+
+    const STORE_INFO = {
+      empresa: 'Kropan Maracaibo (@kropan_mcbo)',
+      sede: 'Av. Delicias con Calle 72, Maracaibo, Estado Zulia (Retiro Pick-up gratis)',
+      horario: 'Lunes a Sábado de 7:30 a. m. a 7:00 p. m. | Domingos 8:00 a. m. a 2:00 p. m.',
+      pagomovil: {
+        banco: 'Banesco (0134)',
+        rif: 'J-41299821-0',
+        telefono: '0414-6209911',
+        titular: 'Inversiones Kropan C.A.'
+      },
+      zonas_delivery: [
+        { codigo: 'PICKUP', nombre: 'Retiro en tienda (Av. Delicias)', usdCents: 0 },
+        { codigo: 'ZONA_1', nombre: 'Delicias / Tierra Negra / La Lago / Bella Vista', usdCents: 200 },
+        { codigo: 'ZONA_2', nombre: 'Zona Norte / Fuerzas Armadas / Cumbres de Maracaibo', usdCents: 300 },
+        { codigo: 'ZONA_3', nombre: 'San Francisco / La Coromoto', usdCents: 450 },
+        { codigo: 'NACIONAL', nombre: 'Envío Nacional (MRW / Zoom / Tealca cobro en destino)', usdCents: 0 }
+      ]
+    };
+
+    const CATALOG = [
+      {
+        sku: 'PAN-HAM-8',
+        nombre: 'Pan de Hamburguesa Brioche (Paq. 8 uds)',
+        retail: {
+          priceCents: 280, minQty: 1, maxQty: 12, step: 1,
+          batches: [
+            { lot: 'L-101', expDays: -1, qty: 6, promoPct: 0 },
+            { lot: 'L-104', expDays: 3, qty: 10, promoPct: 15 },
+            { lot: 'L-109', expDays: 14, qty: 35, promoPct: 0 }
+          ]
+        },
+        wholesale: {
+          priceCents: 220, minQty: 12, maxQty: 240, step: 6,
+          tiers: [{ min: 50, priceCents: 185 }, { min: 24, priceCents: 200 }],
+          batches: [
+            { lot: 'M-201', expDays: 12, qty: 180, promoPct: 0 },
+            { lot: 'M-205', expDays: 20, qty: 300, promoPct: 0 }
+          ]
+        }
+      },
+      {
+        sku: 'PAN-PER-10',
+        nombre: 'Pan de Perro Caliente Suave (Paq. 10 uds)',
+        retail: {
+          priceCents: 250, minQty: 1, maxQty: 12, step: 1,
+          batches: [
+            { lot: 'L-112', expDays: 9, qty: 28, promoPct: 0 }
+          ]
+        },
+        wholesale: {
+          priceCents: 195, minQty: 12, maxQty: 300, step: 6,
+          tiers: [{ min: 60, priceCents: 165 }, { min: 24, priceCents: 180 }],
+          batches: [
+            { lot: 'M-210', expDays: 15, qty: 240, promoPct: 0 }
+          ]
+        }
+      },
+      {
+        sku: 'PAN-SAN-500',
+        nombre: 'Pan de Sándwich Cuadrado Blanco (500g)',
+        retail: {
+          priceCents: 220, minQty: 1, maxQty: 10, step: 1,
+          batches: [
+            { lot: 'L-118', expDays: 11, qty: 22, promoPct: 0 }
+          ]
+        },
+        wholesale: {
+          priceCents: 175, minQty: 12, maxQty: 180, step: 12,
+          tiers: [{ min: 48, priceCents: 155 }],
+          batches: [
+            { lot: 'M-218', expDays: 16, qty: 144, promoPct: 0 }
+          ]
+        }
+      },
+      {
+        sku: 'TEQ-24',
+        nombre: 'Bandeja de Tequeños Zulianos Crudos (24 uds)',
+        retail: {
+          priceCents: 550, minQty: 1, maxQty: 8, step: 1,
+          batches: [
+            { lot: 'L-301', expDays: 25, qty: 18, promoPct: 0 }
+          ]
+        },
+        wholesale: {
+          priceCents: 440, minQty: 6, maxQty: 100, step: 6,
+          tiers: [{ min: 24, priceCents: 400 }],
+          batches: [
+            { lot: 'M-305', expDays: 40, qty: 96, promoPct: 0 }
+          ]
+        }
+      },
+      {
+        sku: 'GOL-4',
+        nombre: 'Pack Golfeados con Queso y Melao (4 uds)',
+        retail: {
+          priceCents: 400, minQty: 1, maxQty: 6, step: 1,
+          batches: [
+            { lot: 'L-402', expDays: 2, qty: 7, promoPct: 20 },
+            { lot: 'L-406', expDays: 7, qty: 15, promoPct: 0 }
+          ]
+        },
+        wholesale: {
+          priceCents: 320, minQty: 8, maxQty: 80, step: 4,
+          tiers: [{ min: 20, priceCents: 295 }],
+          batches: [
+            { lot: 'M-410', expDays: 8, qty: 60, promoPct: 0 }
+          ]
+        }
+      }
+    ];
+
+    let currentChannel = 'retail';
+    let rateSource = 'BCV';
+    let rateBs = 52.40;
+    let pendingImageDataUrl = null;
+    let createdOrders = [];
+    let conversation = [];
+
+    const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''));
+    if (hashParams.get('key')) {
+      localStorage.setItem('kropan_demo_or_key', hashParams.get('key').trim());
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+
+    const getApiKey = () => (localStorage.getItem('kropan_demo_or_key') || '').trim();
+    const allowPaidFallbackEl = document.getElementById('allow-paid-fallback');
+
+    const CASCADES = {
+      chatTools: [
+        'nvidia/nemotron-3.5-lightning:free',
+        'nvidia/nemotron-3-ultra-550b-a55b:free',
+        'nvidia/nemotron-3.5-super-vl:free',
+        'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+        'recursive/flint-v1.0:free'
+      ],
+      vision: [
+        'nvidia/nemotron-3.5-super-vl:free',
+        'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+        'google/gemma-4-26b-a4b-it:free'
+      ]
+    };
+
+    function formatUsd(cents) {
+      return '$' + (cents / 100).toFixed(2);
+    }
+    function centsToBs(cents) {
+      return ((cents / 100) * rateBs).toFixed(2);
+    }
+    function getValidBatchesFEFO(channelCfg) {
+      return channelCfg.batches
+        .filter((b) => b.expDays > 0 && b.qty > 0)
+        .sort((a, b) => a.expDays - b.expDays);
+    }
+    function computeUnitCents(channelCfg, qty) {
+      let unit = channelCfg.priceCents;
+      if (channelCfg.tiers) {
+        for (const t of channelCfg.tiers) {
+          if (qty >= t.min && t.priceCents < unit) unit = t.priceCents;
+        }
+      }
+      const fefo = getValidBatchesFEFO(channelCfg);
+      if (fefo.length > 0 && fefo[0].promoPct > 0 && currentChannel === 'retail') {
+        unit = Math.round(unit * (1 - fefo[0].promoPct / 100));
+      }
+      return unit;
+    }
+
+    const TOOLS_SPEC = [
+      {
+        type: 'function',
+        function: {
+          name: 'consultar_catalogo_fefo',
+          description: 'Consulta productos disponibles en la bodega actual (Detal o Mayor), stock real FEFO (excluyendo vencidos), ofertas por pronta caducidad, reglas mín/máx y precios exactos en USD y Bolívares.',
+          parameters: {
+            type: 'object',
+            properties: {
+              filtro: { type: 'string', description: 'Palabra clave opcional o vacío para ver todo el catálogo' }
+            }
+          }
+        }
+      },
+      {
+        type: 'function',
+        function: {
+          name: 'cotizar_pedido',
+          description: 'Calcula de forma 100% exacta el subtotal, descuentos por volumen/caducidad, validación de límites mín/máx/múltiplos, costo de delivery y total exacto en USD y Bolívares (Bs). Úsala SIEMPRE antes de dar un total.',
+          parameters: {
+            type: 'object',
+            properties: {
+              items: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    sku: { type: 'string', description: 'SKU exacto ej. PAN-HAM-8, PAN-PER-10, PAN-SAN-500, TEQ-24, GOL-4' },
+                    cantidad: { type: 'integer', description: 'Cantidad de paquetes/bandejas' }
+                  },
+                  required: ['sku', 'cantidad']
+                }
+              },
+              zona_codigo: {
+                type: 'string',
+                description: 'Código de entrega: PICKUP, ZONA_1 (Delicias/Tierra Negra/Bella Vista), ZONA_2 (Zona Norte/Cumbres), ZONA_3 (San Francisco), o NACIONAL'
+              }
+            },
+            required: ['items']
+          }
+        }
+      },
+      {
+        type: 'function',
+        function: {
+          name: 'registrar_pedido',
+          description: 'Registra el pedido descontando de los lotes FEFO y devuelve el número de orden junto con los datos exactos de PagoMóvil.',
+          parameters: {
+            type: 'object',
+            properties: {
+              cliente_nombre: { type: 'string' },
+              items: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    sku: { type: 'string' },
+                    cantidad: { type: 'integer' }
+                  },
+                  required: ['sku', 'cantidad']
+                }
+              },
+              zona_codigo: { type: 'string' },
+              direccion_detalle: { type: 'string' },
+              referencia_pagomovil: { type: 'string', description: 'Opcional si el cliente ya envió comprobante o referencia' }
+            },
+            required: ['items', 'zona_codigo']
+          }
+        }
+      }
+    ];
+
+    function runTool(name, args) {
+      if (name === 'consultar_catalogo_fefo') {
+        const q = (args?.filtro || '').toLowerCase().trim();
+        const list = CATALOG.filter((p) => !q || p.nombre.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)).map((p) => {
+          const cfg = p[currentChannel];
+          const validBatches = getValidBatchesFEFO(cfg);
+          const blockedExpired = cfg.batches.filter((b) => b.expDays <= 0).reduce((s, b) => s + b.qty, 0);
+          const totalAvailable = validBatches.reduce((s, b) => s + b.qty, 0);
+          const effectiveUnitCents = computeUnitCents(cfg, cfg.minQty);
+          return {
+            sku: p.sku,
+            producto: p.nombre,
+            canal_bodega: currentChannel === 'retail' ? 'Bodega Detal' : 'Bodega Mayorista',
+            disponible_fefo: totalAvailable,
+            lotes_vencidos_bloqueados: blockedExpired,
+            proximo_lote_vence_en_dias: validBatches[0]?.expDays ?? null,
+            oferta_pronta_caducidad: currentChannel === 'retail' && validBatches[0]?.promoPct > 0 ? `-${validBatches[0].promoPct}% aplicado en lote ${validBatches[0].lot}` : null,
+            precio_regular_usd: formatUsd(cfg.priceCents),
+            precio_actual_usd: formatUsd(effectiveUnitCents),
+            precio_actual_bs: `Bs. ${centsToBs(effectiveUnitCents)}`,
+            minimo_unidades: cfg.minQty,
+            maximo_unidades: cfg.maxQty,
+            multiplo_caja: cfg.step,
+            tramos_mayorista: cfg.tiers ? cfg.tiers.map((t) => `${t.min}+ paq: ${formatUsd(t.priceCents)} (Bs. ${centsToBs(t.priceCents)})`) : []
+          };
+        });
+        return {
+          tasa_activa: `${rateSource}: Bs. ${rateBs.toFixed(2)} por $1 USD`,
+          pedido_minimo_mayorista: currentChannel === 'wholesale' ? '$30.00 USD' : 'Sin mínimo global',
+          zonas_delivery: STORE_INFO.zonas_delivery.map((z) => `${z.codigo}: ${z.nombre} (${formatUsd(z.usdCents)} / Bs. ${centsToBs(z.usdCents)})`),
+          pagomovil: STORE_INFO.pagomovil,
+          horario_y_sede: `${STORE_INFO.sede} (${STORE_INFO.horario})`,
+          productos: list
+        };
+      }
+
+      if (name === 'cotizar_pedido' || name === 'registrar_pedido') {
+        const items = Array.isArray(args?.items) ? args.items : [];
+        const errores = [];
+        const desglose = [];
+        let subtotalCents = 0;
+
+        for (const it of items) {
+          const prod = CATALOG.find((p) => p.sku === it.sku);
+          if (!prod) {
+            errores.push(`SKU desconocido: ${it.sku}`);
+            continue;
+          }
+          const cfg = prod[currentChannel];
+          const qty = Number(it.cantidad || 0);
+          const validBatches = getValidBatchesFEFO(cfg);
+          const available = validBatches.reduce((s, b) => s + b.qty, 0);
+
+          if (qty < cfg.minQty) errores.push(`${prod.nombre}: mínimo permitido en ${currentChannel === 'retail' ? 'Detal' : 'Mayor'} es ${cfg.minQty} paq.`);
+          if (qty > cfg.maxQty) errores.push(`${prod.nombre}: máximo por pedido es ${cfg.maxQty} paq.`);
+          if (qty % cfg.step !== 0) errores.push(`${prod.nombre}: se vende en múltiplos de ${cfg.step} paq.`);
+          if (qty > available) errores.push(`${prod.nombre}: solo quedan ${available} paq. vigentes en bodega.`);
+
+          const unitCents = computeUnitCents(cfg, qty);
+          const lineCents = unitCents * qty;
+          subtotalCents += lineCents;
+          desglose.push({
+            sku: prod.sku,
+            producto: prod.nombre,
+            cantidad: qty,
+            unitario_usd: formatUsd(unitCents),
+            subtotal_usd: formatUsd(lineCents),
+            subtotal_bs: `Bs. ${centsToBs(lineCents)}`,
+            lote_fefo_asignado: validBatches[0]?.lot || 'N/A'
+          });
+        }
+
+        if (currentChannel === 'wholesale' && subtotalCents < 3000) {
+          errores.push(`En la tienda Mayorista el pedido mínimo total es $30.00 USD (actual: ${formatUsd(subtotalCents)}).`);
+        }
+
+        const zona = STORE_INFO.zonas_delivery.find((z) => z.codigo === (args?.zona_codigo || 'PICKUP')) || STORE_INFO.zonas_delivery[0];
+        const totalCents = subtotalCents + zona.usdCents;
+
+        if (errores.length > 0) {
+          return { valido: false, errores_validacion: errores, subtotal_parcial_usd: formatUsd(subtotalCents) };
+        }
+
+        if (name === 'registrar_pedido') {
+          for (const it of items) {
+            const prod = CATALOG.find((p) => p.sku === it.sku);
+            let rem = Number(it.cantidad);
+            for (const b of getValidBatchesFEFO(prod[currentChannel])) {
+              const take = Math.min(b.qty, rem);
+              b.qty -= take;
+              rem -= take;
+              if (rem <= 0) break;
+            }
+          }
+          const orderId = `KRP-${Math.floor(1000 + Math.random() * 9000)}`;
+          createdOrders.push(orderId);
+          return {
+            valido: true,
+            orden_creada: orderId,
+            estado: args?.referencia_pagomovil ? 'PENDIENTE_CONFIRMACION_CAJA_1_CLIC' : 'RESERVADO_ESPERANDO_PAGOMOVIL',
+            cliente: args?.cliente_nombre || 'Cliente WhatsApp',
+            entrega: `${zona.nombre}${args?.direccion_detalle ? ' - ' + args.direccion_detalle : ''}`,
+            lineas: desglose,
+            delivery_usd: formatUsd(zona.usdCents),
+            total_usd: formatUsd(totalCents),
+            total_exacto_bs: `Bs. ${centsToBs(totalCents)}`,
+            tasa_congelada: `${rateSource} Bs. ${rateBs.toFixed(2)}`,
+            datos_pagomovil: STORE_INFO.pagomovil
+          };
+        }
+
+        return {
+          valido: true,
+          lineas: desglose,
+          entrega: zona.nombre,
+          delivery_usd: formatUsd(zona.usdCents),
+          delivery_bs: `Bs. ${centsToBs(zona.usdCents)}`,
+          total_usd: formatUsd(totalCents),
+          total_exacto_bs: `Bs. ${centsToBs(totalCents)}`,
+          tasa_aplicada: `${rateSource} Bs. ${rateBs.toFixed(2)}`,
+          datos_pagomovil: STORE_INFO.pagomovil
+        };
+      }
+      return { error: 'Herramienta no encontrada' };
+    }
+
+    async function callOpenRouterCascade({ messages, useVision = false, allowTools = true }) {
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        settingsDialog.showModal();
+        throw new Error('Falta configurar la API Key de OpenRouter en el ícono de engranaje ⚙️.');
+      }
+
+      const baseList = useVision ? [...CASCADES.vision] : [...CASCADES.chatTools];
+      if (allowPaidFallbackEl.checked) baseList.push('openai/gpt-4o-mini');
+
+      let lastErr = 'Sin respuesta';
+      for (const model of baseList) {
+        const t0 = performance.now();
+        try {
+          const payload = {
+            model,
+            messages,
+            max_tokens: 700,
+            temperature: 0.25
+          };
+          if (allowTools) {
+            payload.tools = TOOLS_SPEC;
+            payload.tool_choice = 'auto';
+          }
+
+          const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${apiKey}`,
+              'Content-Type': 'application/json',
+              'HTTP-Referer': location.origin && location.origin !== 'null' ? location.origin : 'https://forjadigitales.com',
+              'X-Title': 'Kropan WhatsApp AI Demo'
+            },
+            body: JSON.stringify(payload)
+          });
+
+          const data = await res.json();
+          if (!res.ok || data.error) {
+            lastErr = data?.error?.message || `HTTP ${res.status}`;
+            console.warn(`[Cascada] Falló ${model}:`, lastErr);
+            continue;
+          }
+
+          const choice = data?.choices?.[0]?.message;
+          if (!choice) {
+            lastErr = 'Respuesta vacía';
+            continue;
+          }
+
+          const ms = Math.round(performance.now() - t0);
+          return { message: choice, model, ms };
+        } catch (err) {
+          lastErr = err.message;
+          console.warn(`[Cascada] Excepción en ${model}:`, err);
+        }
+      }
+      throw new Error(`Todos los modelos de la cascada fallaron (${lastErr}). Intenta de nuevo en unos segundos.`);
+    }
+
+    function buildSystemPrompt() {
+      const canalTxt = currentChannel === 'retail'
+        ? 'LÍNEA DETAL (Minorista B2C). Vendes desde 1 unidad para hogares y clientes particulares.'
+        : 'LÍNEA MAYORISTA (B2B). Vendes por volumen/cajas para negocios, hamburgueserías y revendedores (mínimo global $30 USD).';
+
+      return [
+        `Eres el asistente oficial de WhatsApp de Kropan en Maracaibo (@kropan_mcbo), atendiendo en la ${canalTxt}`,
+        `Tasa activa del sistema hoy: ${rateSource} = Bs. ${rateBs.toFixed(2)} por cada $1 USD.`,
+        `REGLAS OBLIGATORIAS:`,
+        `1. Habla como un asesor venezolano/marabino muy amable, claro, breve y profesional (estilo WhatsApp real, usando *negritas* cortas y listas limpias, sin párrafos eternos).`,
+        `2. PROHIBIDO inventar precios, stock o cuentas matemáticas mentalmente. SIEMPRE invoca 'consultar_catalogo_fefo' para ver productos/ofertas y 'cotizar_pedido' para dar totales exactos en USD y Bolívares.`,
+        `3. Si el cliente confirma que desea ordenar, pregunta si prefiere Retiro en tienda (Av. Delicias gratis) o Delivery (indicando zona) y usa 'registrar_pedido' para generar su código KRP y pasarle los datos de PagoMóvil.`,
+        `4. Si el cliente envía una imagen de comprobante de PagoMóvil, extrae Banco, Referencia, Monto en Bs y Fecha, compáralo con el monto esperado (o cotiza/registra el pedido) e indícale que ya pasó a Caja para aprobación en 1 clic.`
+      ].join('\n');
+    }
+
+    const messagesEl = document.getElementById('messages');
+    const msgInput = document.getElementById('msg-input');
+    const sendBtn = document.getElementById('send-btn');
+
+    function nowTime() {
+      return new Date().toLocaleTimeString('es-VE', { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatWhatsAppText(raw) {
+      let clean = escapeHtml(raw || '').trim();
+      clean = clean.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      clean = clean.replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>');
+      return clean;
+    }
+
+    function appendBubble({ side, text, imageUrl = null, modelInfo = null, toolsUsed = [] }) {
+      const row = document.createElement('div');
+      row.className = `msg-row ${side}`;
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+
+      if (toolsUsed.length > 0) {
+        const toolsWrap = document.createElement('div');
+        for (const t of toolsUsed) {
+          const pill = document.createElement('span');
+          pill.className = 'tool-pill';
+          pill.textContent = `⚙️ ${t}`;
+          toolsWrap.appendChild(pill);
+        }
+        bubble.appendChild(toolsWrap);
+      }
+
+      if (imageUrl) {
+        const img = document.createElement('img');
+        img.className = 'bubble-img';
+        img.src = imageUrl;
+        img.alt = 'Imagen enviada en el chat';
+        bubble.appendChild(img);
+      }
+
+      const txtDiv = document.createElement('div');
+      txtDiv.className = 'bubble-text';
+      txtDiv.innerHTML = formatWhatsAppText(text);
+      bubble.appendChild(txtDiv);
+
+      const meta = document.createElement('div');
+      meta.className = 'bubble-meta';
+      if (modelInfo) {
+        const mTag = document.createElement('span');
+        mTag.className = 'model-tag';
+        const shortModel = modelInfo.model.split('/').pop();
+        mTag.textContent = `${shortModel} · ${(modelInfo.ms / 1000).toFixed(1)}s`;
+        mTag.title = `Respondido por ${modelInfo.model} en ${modelInfo.ms} ms`;
+        meta.appendChild(mTag);
+      }
+      const timeSpan = document.createElement('span');
+      timeSpan.textContent = nowTime();
+      meta.appendChild(timeSpan);
+
+      if (side === 'out') {
+        const ticks = document.createElement('span');
+        ticks.className = 'ticks';
+        ticks.setAttribute('aria-hidden', 'true');
+        ticks.textContent = '✓✓';
+        meta.appendChild(ticks);
+      }
+
+      bubble.appendChild(meta);
+      row.appendChild(bubble);
+      messagesEl.appendChild(row);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function showTyping() {
+      const row = document.createElement('div');
+      row.className = 'msg-row in';
+      row.id = 'typing-row';
+      row.innerHTML = `<div class="bubble"><div class="typing-dots" aria-label="Kropan está escribiendo"><span></span><span></span><span></span></div></div>`;
+      messagesEl.appendChild(row);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      document.getElementById('contact-status').textContent = 'escribiendo...';
+    }
+
+    function hideTyping() {
+      document.getElementById('typing-row')?.remove();
+      document.getElementById('contact-status').textContent = 'en línea · Asistente IA activo';
+    }
+
+    async function handleUserTurn(userText, imageDataUrl = null) {
+      appendBubble({ side: 'out', text: userText || '📷 Comprobante PagoMóvil', imageUrl: imageDataUrl });
+
+      if (imageDataUrl) {
+        conversation.push({
+          role: 'user',
+          content: [
+            { type: 'text', text: userText || 'Te envío el capture del PagoMóvil para confirmar mi pedido.' },
+            { type: 'image_url', image_url: { url: imageDataUrl } }
+          ]
+        });
+      } else {
+        conversation.push({ role: 'user', content: userText });
+      }
+
+      sendBtn.disabled = true;
+      showTyping();
+      const toolsUsed = [];
+
+      try {
+        let finalReply = '';
+        let lastModelInfo = null;
+        const hasImageInConversation = () =>
+          conversation.some((m) => Array.isArray(m.content) && m.content.some((p) => p.type === 'image_url'));
+
+        for (let step = 0; step < 4; step++) {
+          const fullMessages = [
+            { role: 'system', content: buildSystemPrompt() },
+            ...conversation
+          ];
+
+          const { message, model, ms } = await callOpenRouterCascade({
+            messages: fullMessages,
+            useVision: hasImageInConversation(),
+            allowTools: true
+          });
+          lastModelInfo = { model, ms };
+
+          if (message.tool_calls && message.tool_calls.length > 0) {
+            conversation.push({
+              role: 'assistant',
+              content: message.content || '',
+              tool_calls: message.tool_calls
+            });
+
+            for (const tc of message.tool_calls) {
+              const fnName = tc.function?.name;
+              let fnArgs = {};
+              try {
+                fnArgs = tc.function?.arguments ? JSON.parse(tc.function.arguments) : {};
+              } catch {
+                fnArgs = {};
+              }
+              toolsUsed.push(fnName);
+              const result = runTool(fnName, fnArgs);
+              conversation.push({
+                role: 'tool',
+                tool_call_id: tc.id,
+                name: fnName,
+                content: JSON.stringify(result)
+              });
+            }
+            continue;
+          }
+
+          finalReply = (message.content || '').trim();
+          conversation.push({ role: 'assistant', content: finalReply });
+          break;
+        }
+
+        if (!finalReply) {
+          const { message, model, ms } = await callOpenRouterCascade({
+            messages: [{ role: 'system', content: buildSystemPrompt() }, ...conversation],
+            useVision: hasImageInConversation(),
+            allowTools: false
+          });
+          finalReply = (message.content || '¡Listo! ¿Deseas agregar algo más a tu pedido?').trim();
+          lastModelInfo = { model, ms };
+          conversation.push({ role: 'assistant', content: finalReply });
+        }
+
+        hideTyping();
+        appendBubble({
+          side: 'in',
+          text: finalReply,
+          modelInfo: lastModelInfo,
+          toolsUsed: [...new Set(toolsUsed)]
+        });
+      } catch (err) {
+        hideTyping();
+        appendBubble({
+          side: 'in',
+          text: `⚠️ *Aviso del Demo:* ${err.message}`
+        });
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    function generateMockReceiptDataUrl() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 460;
+      canvas.height = 560;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#007953';
+      ctx.fillRect(0, 0, canvas.width, 92);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 22px Segoe UI, Arial';
+      ctx.fillText('BANESCO PagoMóvil', 28, 42);
+      ctx.font = '15px Segoe UI, Arial';
+      ctx.fillText('Comprobante de Operación Exitosa', 28, 68);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(24, 114, 412, 412);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.strokeRect(24, 114, 412, 412);
+
+      const montoBs = (14.64 * rateBs).toFixed(2);
+      const refNum = String(Math.floor(100000 + Math.random() * 899999));
+
+      const rows = [
+        ['Estado:', 'APROBADO ✓'],
+        ['Fecha:', new Date().toLocaleDateString('es-VE')],
+        ['Referencia:', refNum],
+        ['Banco Destino:', '0134 - Banesco'],
+        ['Teléfono Destino:', '0414-6209911'],
+        ['RIF Destino:', 'J-41299821-0'],
+        ['Monto Pagado:', `Bs. ${montoBs}`],
+        ['Concepto:', 'Pedido Kropan Maracaibo']
+      ];
+
+      let y = 158;
+      for (const [label, val] of rows) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '15px Segoe UI, Arial';
+        ctx.fillText(label, 44, y);
+        ctx.fillStyle = label === 'Monto Pagado:' ? '#0f766e' : '#0f172a';
+        ctx.font = label === 'Monto Pagado:' || label === 'Referencia:' ? 'bold 17px Segoe UI, Arial' : '600 15px Segoe UI, Arial';
+        ctx.fillText(val, 205, y);
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.beginPath();
+        ctx.moveTo(44, y + 14);
+        ctx.lineTo(416, y + 14);
+        ctx.stroke();
+        y += 44;
+      }
+
+      return { dataUrl: canvas.toDataURL('image/png'), montoBs, refNum };
+    }
+
+    function refreshTopBar() {
+      const key = getApiKey();
+      const dot = document.getElementById('key-dot');
+      const label = document.getElementById('key-status-label');
+      if (key) {
+        dot.classList.add('ready');
+        label.textContent = 'IA Conectada (Cascada Nemotron :free)';
+      } else {
+        dot.classList.remove('ready');
+        label.textContent = 'Toca ⚙️ para pegar tu API Key';
+      }
+      document.getElementById('rate-badge').textContent = `Tasa ${rateSource}: Bs. ${rateBs.toFixed(2)} / $`;
+
+      const shell = document.getElementById('wa-shell');
+      shell.dataset.channel = currentChannel;
+      document.getElementById('contact-name').textContent = currentChannel === 'retail'
+        ? 'Kropan Detal (Mcbo)'
+        : 'Kropan Mayorista (B2B)';
+      document.getElementById('toggle-channel-btn').textContent = currentChannel === 'retail'
+        ? 'Cambiar a Mayor'
+        : 'Cambiar a Detal';
+    }
+
+    function resetChat() {
+      conversation = [];
+      messagesEl.querySelectorAll('.msg-row').forEach((n) => n.remove());
+      const welcome = currentChannel === 'retail'
+        ? '¡Hola! 👋 Bienvenido a *Kropan Maracaibo* (Línea al Detal).\n\nSoy tu asistente virtual y tengo acceso en vivo a nuestro stock fresco y precios a tasa del día. ¿Qué te provoca llevar hoy o en qué zona de Maracaibo te encuentras?'
+        : '¡Bienvenido a *Kropan Mayorista (B2B)*! 📦\n\nAtendemos negocios, hamburgueserías y distribuidores con precios escalonados por volumen (pedido mínimo *$30.00 USD*). ¿Qué productos y cantidades deseas cotizar hoy?';
+      appendBubble({ side: 'in', text: welcome });
+    }
+
+    document.getElementById('toggle-channel-btn').addEventListener('click', () => {
+      currentChannel = currentChannel === 'retail' ? 'wholesale' : 'retail';
+      refreshTopBar();
+      resetChat();
+    });
+
+    document.getElementById('clear-chat-btn').addEventListener('click', resetChat);
+
+    settingsDialog.addEventListener('close', () => {
+      if (settingsDialog.returnValue === 'save') {
+        const val = document.getElementById('api-key-input').value.trim();
+        if (val) localStorage.setItem('kropan_demo_or_key', val);
+        else localStorage.removeItem('kropan_demo_or_key');
+
+        const [src, num] = document.getElementById('rate-select').value.split('|');
+        rateSource = src;
+        rateBs = parseFloat(num);
+        refreshTopBar();
+      }
+      settingsDialog.returnValue = '';
+    });
+
+    msgInput.addEventListener('input', () => {
+      msgInput.style.height = 'auto';
+      msgInput.style.height = Math.min(msgInput.scrollHeight, 104) + 'px';
+    });
+
+    msgInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById('chat-form').requestSubmit();
+      }
+    });
+
+    document.getElementById('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!text && !pendingImageDataUrl) return;
+      const img = pendingImageDataUrl;
+      msgInput.value = '';
+      msgInput.style.height = 'auto';
+      clearAttachment();
+      handleUserTurn(text, img);
+    });
+
+    document.querySelectorAll('.quick-chip[data-prompt]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        handleUserTurn(btn.dataset.prompt, null);
+      });
+    });
+
+    document.getElementById('sim-receipt-btn').addEventListener('click', () => {
+      const { dataUrl } = generateMockReceiptDataUrl();
+      setAttachment(dataUrl, 'Capture PagoMóvil simulado listo');
+      msgInput.value = 'Aquí tienes el capture del PagoMóvil de mi pedido, ¿me confirmas si está todo bien?';
+      msgInput.focus();
+    });
+
+    const imageInput = document.getElementById('image-input');
+    document.getElementById('attach-btn').addEventListener('click', () => imageInput.click());
+    imageInput.addEventListener('change', () => {
+      const file = imageInput.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => setAttachment(reader.result, file.name);
+      reader.readAsDataURL(file);
+      imageInput.value = '';
+    });
+
+    function setAttachment(dataUrl, label) {
+      pendingImageDataUrl = dataUrl;
+      document.getElementById('attach-thumb').src = dataUrl;
+      document.getElementById('attach-name').textContent = label;
+      document.getElementById('attach-preview').hidden = false;
+    }
+
+    function clearAttachment() {
+      pendingImageDataUrl = null;
+      document.getElementById('attach-preview').hidden = true;
+    }
+
+    document.getElementById('remove-attach-btn').addEventListener('click', clearAttachment);
+
+    const micBtn = document.getElementById('mic-btn');
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRec) {
+      const rec = new SpeechRec();
+      rec.lang = 'es-VE';
+      rec.interimResults = false;
+      let active = false;
+      micBtn.addEventListener('click', () => {
+        if (active) {
+          rec.stop();
+          return;
+        }
+        active = true;
+        micBtn.classList.add('recording');
+        rec.start();
+      });
+      rec.addEventListener('result', (ev) => {
+        const transcript = ev.results?.[0]?.[0]?.transcript || '';
+        if (transcript) {
+          handleUserTurn(`🎤 [Nota de voz]: ${transcript}`, null);
+        }
+      });
+      rec.addEventListener('end', () => {
+        active = false;
+        micBtn.classList.remove('recording');
+      });
+      rec.addEventListener('error', () => {
+        active = false;
+        micBtn.classList.remove('recording');
+      });
+    } else {
+      micBtn.addEventListener('click', () => {
+        handleUserTurn('🎤 [Nota de voz simulada]: Buenas, ¿me dices en cuánto salen dos paquetes de pan de sándwich y uno de golfeados en bolívares?', null);
+      });
+    }
+
+    refreshTopBar();
+    resetChat();
+    if (!getApiKey()) {
+      setTimeout(() => settingsDialog.showModal(), 350);
+    }
+  </script>
+</body>
+</html>
