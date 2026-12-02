@@ -886,18 +886,23 @@
     let conversation = [];
     let lastQuotedTotalUsd = 10.26;
 
+    const FREE_EXHAUSTED_UNTIL_KEY = 'kropan_or_free_reset_ts';
+
     const CASCADES = {
       chatTools: [
-        'nvidia/nemotron-3.5-lightning:free',
-        'nvidia/nemotron-3-ultra-550b-a55b:free',
-        'nvidia/nemotron-3.5-super-vl:free',
-        'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
-        'recursive/flint-v1.0:free'
+        { model: 'nvidia/nemotron-3.5-super-vl:free', free: true },
+        { model: 'nvidia/nemotron-3.5-lightning:free', free: true },
+        { model: 'nvidia/nemotron-3-ultra-550b-a55b:free', free: true },
+        { model: 'recursive/flint-v1.0:free', free: true },
+        { model: 'openai/gpt-4o-mini', free: false, provider: { ignore: ['OpenAI'] } },
+        { model: 'deepseek/deepseek-chat-v3-0324', free: false, provider: { ignore: ['OpenAI'] } }
       ],
       vision: [
-        'nvidia/nemotron-3.5-super-vl:free',
-        'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
-        'google/gemma-4-26b-a4b-it:free'
+        { model: 'nvidia/nemotron-3.5-super-vl:free', free: true },
+        { model: 'google/gemma-4-31b-it:free', free: true },
+        { model: 'google/gemma-4-26b-a4b-it:free', free: true },
+        { model: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', free: true },
+        { model: 'openai/gpt-4o-mini', free: false, provider: { ignore: ['OpenAI'] } }
       ]
     };
 
@@ -1214,17 +1219,25 @@
 
     async function callCascade({ messages, useVision = false, allowTools = true }) {
       const key = _tk();
-      const models = useVision ? CASCADES.vision : CASCADES.chatTools;
+      const entries = useVision ? CASCADES.vision : CASCADES.chatTools;
+      let freeBlockedUntil = Number(sessionStorage.getItem(FREE_EXHAUSTED_UNTIL_KEY) || '0');
       let lastErr = '';
 
-      for (const model of models) {
+      for (const entry of entries) {
+        if (entry.free && Date.now() < freeBlockedUntil) {
+          continue;
+        }
+
         try {
           const payload = {
-            model,
+            model: entry.model,
             messages,
-            max_tokens: 3000,
+            max_tokens: 2800,
             temperature: 0.25
           };
+          if (entry.provider) {
+            payload.provider = entry.provider;
+          }
           if (allowTools) {
             payload.tools = TOOLS_SPEC;
             payload.tool_choice = 'auto';
@@ -1243,7 +1256,15 @@
 
           const data = await res.json();
           if (!res.ok || data.error) {
-            lastErr = data?.error?.message || `HTTP ${res.status}`;
+            const errMsg = data?.error?.message || `HTTP ${res.status}`;
+            const limitSrc = data?.error?.metadata?.limit_source || '';
+            lastErr = errMsg;
+
+            if (entry.free && (limitSrc === 'openrouter_free_tier_daily' || errMsg.includes('free-models-per-day'))) {
+              const resetHeader = Number(data?.error?.metadata?.headers?.['X-RateLimit-Reset'] || '0');
+              freeBlockedUntil = resetHeader > Date.now() ? resetHeader : Date.now() + 30 * 60 * 1000;
+              sessionStorage.setItem(FREE_EXHAUSTED_UNTIL_KEY, String(freeBlockedUntil));
+            }
             continue;
           }
 
